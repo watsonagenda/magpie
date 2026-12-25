@@ -4736,7 +4736,7 @@ func (h *holdWriter) scan() {
 	}
 	// a group that asks the next member when one is slow to start holds
 	// the stream until then, for nothing of it to have reached the agent
-	waiting := h.firstWait > 0 && h.first.first == 0
+	waiting := h.streams && h.firstWait > 0 && h.first.first == 0
 	if waiting {
 		longest = max(longest, h.firstWait+time.Second)
 	}
@@ -5387,8 +5387,10 @@ func (h *holdWriter) watch() func() {
 				}
 				// an agent already kept alive (keepQueued, an earlier try)
 				// goes on hearing one every keepaliveEvery: waiting
-				// keepHeldAfter again left it up to twice that with none
-				if time.Since(began) >= h.heldAfter() || h.alive != nil && h.alive.sent {
+				// keepHeldAfter again left it up to twice that with none.
+				// A non-streaming request is watched only for its first
+				// content and has no SSE stream to keep alive (#3788)
+				if h.streams && (time.Since(began) >= h.heldAfter() || h.alive != nil && h.alive.sent) {
 					h.keepQuiet()
 				}
 				h.onClock()
@@ -5516,9 +5518,10 @@ func (h *holdWriter) endStuck(quiet time.Duration) {
 
 // started says whether the try has begun its reply, or ended, as far as
 // watch need know: its first content, anything sent on to the agent,
-// a failure, or a reply that isn't streamed.
+// a failure, or a reply that isn't streamed — whose headers alone don't
+// start it when the agent asked for no stream (#3788): its body does.
 func (h *holdWriter) started() bool {
-	return h.first.first != 0 || h.passing || h.ended || h.failure != 0 || h.whole || h.status >= 400
+	return h.first.first != 0 || h.passing || h.ended || h.failure != 0 || h.whole && (h.streams || h.held.Len() > 0) || h.status >= 400
 }
 
 // endedIncomplete says a Responses event ends its reply cut short —

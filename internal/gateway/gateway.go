@@ -6010,8 +6010,9 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, from provider.Pro
 			hw.loopLang = &convLang{from: from, body: body}
 			hw.reloop = reloops < loopReasks && !pass
 		}
-		if firstToken > 0 && (!last || lastCut) && streams && !pass {
-			// slow to start, the next member is asked (Group.FirstToken)
+		if firstToken > 0 && (!last || lastCut) && !pass && (streams || isGroup) {
+			// slow to start, the next member is asked (Group.FirstToken):
+			// a stream's first content, or a whole reply's body in a group
 			hw.firstWait = time.Duration(firstToken) * time.Second
 			if left := groupBudget - time.Since(walkBegan); isGroup && left < hw.firstWait {
 				// the members before it used the walk's time: it gets

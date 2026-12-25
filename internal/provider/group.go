@@ -283,13 +283,14 @@ type Group struct {
 	// sinks, whatever the default for every group says (Sinks). Neither
 	// set, the group follows that default.
 	NoSink bool `json:"noSink,omitempty"`
-	// FirstToken is how many seconds a member's streamed reply may take to
-	// its first content — text, reasoning or a tool call — before the next
-	// member is asked instead, nothing of it having reached the agent;
-	// FirstTokenWait waits as long as it takes, and 0 follows the default
-	// for every group (FirstTokenOr). The last one left is let go once and
-	// asked again on a new connection, then waited for; the slow one
-	// doesn't rest.
+	// FirstToken is how many seconds a member's reply may take to its
+	// first content — text, reasoning or a tool call of a stream, or the
+	// body of a whole reply — before the next member is asked instead,
+	// nothing of it having reached the agent; FirstTokenWait waits as long
+	// as it takes, and 0 follows the default for every group
+	// (FirstTokenOr). A stream's last one left is let go once and asked
+	// again on a new connection, then waited for; the slow one doesn't
+	// rest.
 	FirstToken int `json:"firstToken,omitempty"`
 	// Patience is how many seconds more a request may be kept, once every
 	// member has failed and nothing of a reply has been sent, for the
